@@ -1,0 +1,12 @@
+pandas
+numpy
+xgboost
+scikit-learn
+torch
+statsmodels
+matplotlib
+seaborn
+scipy
+streamlit
+plotly
+groq

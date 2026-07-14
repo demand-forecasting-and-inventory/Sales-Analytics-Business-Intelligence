@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sales Analytics & Business Intelligence Dashboard — Interactive data exploration, trend analysis, and actionable insights for retail operations.">
+  <title>Sales Analytics — Business Intelligence Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v3 CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            surface: {
+              900: '#0B0F1A',
+              800: '#0F172A',
+              700: '#111827',
+              600: '#1E293B',
+              500: '#334155',
+              400: '#475569'
+            },
+            accent: {
+              blue: '#3B82F6',
+              cyan: '#06B6D4',
+              green: '#22C55E',
+              amber: '#F59E0B',
+              red: '#EF4444',
+              purple: '#8B5CF6'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Plotly.js -->
+  <script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+
+  <!-- Socket.io Client -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="bg-surface-900 text-gray-100 font-sans antialiased overflow-hidden">
+
+  <!-- Particle Background -->
+  <canvas id="particle-canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <div id="app" class="relative z-10 flex h-screen">
+
+    <!-- ─── SIDEBAR — Filters & Navigation ───────────────── -->
+    <aside id="sidebar" class="sidebar-glass w-[290px] flex-shrink-0 flex flex-col border-r border-white/5 overflow-y-auto">
+
+      <!-- Logo -->
+      <div class="p-5 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center text-xl">📊</div>
+          <div>
+            <h1 class="text-base font-bold bg-gradient-to-r from-accent-blue to-accent-purple bg-clip-text text-transparent">Sales Analytics</h1>
+            <p class="text-[11px] text-gray-500">Business Intelligence</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-white/5 mx-4"></div>
+
+      <!-- Navigation (compact) -->
+      <nav id="sidebar-nav" class="px-3 py-3 space-y-0.5">
+        <button class="nav-item active" data-page="overview">
+          <span class="nav-icon">📋</span><span>Overview</span>
+        </button>
+        <button class="nav-item" data-page="trends">
+          <span class="nav-icon">📈</span><span>Trends & Time Series</span>
+        </button>
+        <button class="nav-item" data-page="breakdown">
+          <span class="nav-icon">🌍</span><span>Market Breakdown</span>
+        </button>
+        <button class="nav-item" data-page="products">
+          <span class="nav-icon">🏷️</span><span>Products & Pricing</span>
+        </button>
+        <button class="nav-item" data-page="explorer">
+          <span class="nav-icon">🔍</span><span>Data Explorer</span>
+        </button>
+      </nav>
+
+      <div class="border-t border-white/5 mx-4 my-2"></div>
+
+      <!-- Predictive Intelligence -->
+      <nav id="sidebar-nav-ai" class="px-3 py-1 space-y-0.5">
+        <p class="px-3 text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 mt-2">Predictive Intelligence</p>
+        <button class="nav-item" data-page="aiModel">
+          <span class="nav-icon">🧠</span><span>AI Model</span>
+        </button>
+        <button class="nav-item" data-page="forecast">
+          <span class="nav-icon">🔮</span><span>Forecast</span>
+        </button>
+      </nav>
+
+      <!-- Generative AI -->
+      <nav id="sidebar-nav-genai" class="px-3 py-1 space-y-0.5">
+        <p class="px-3 text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 mt-2">Generative AI</p>
+        <button class="nav-item" data-page="aiAssistant">
+          <span class="nav-icon">✨</span><span>AI Assistant</span>
+        </button>
+      </nav>
+
+      <div class="border-t border-white/5 mx-4"></div>
+
+      <!-- ── DATA FILTERS ──────────────────────────────────── -->
+      <div class="px-4 py-4 space-y-4" id="sidebar-filters">
+        <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Data Filters</p>
+
+        <!-- Date Range -->
+        <div>
+          <label class="filter-label">Date Range</label>
+          <input id="filter-date-from" type="date" class="input-custom text-xs mb-1.5" title="Start date">
+          <input id="filter-date-to" type="date" class="input-custom text-xs" title="End date">
+        </div>
+
+        <!-- Country -->
+        <div>
+          <label class="filter-label">Country</label>
+          <select id="filter-country" class="select-custom text-xs">
+            <option value="All">All Countries</option>
+          </select>
+        </div>
+
+        <!-- Channel -->
+        <div>
+          <label class="filter-label">Channel</label>
+          <select id="filter-channel" class="select-custom text-xs">
+            <option value="All">All Channels</option>
+          </select>
+        </div>
+
+        <!-- Category -->
+        <div>
+          <label class="filter-label">Category</label>
+          <select id="filter-category" class="select-custom text-xs">
+            <option value="All">All Categories</option>
+          </select>
+        </div>
+
+        <!-- Forecast Horizon (Only visible on forecast page) -->
+        <div id="forecast-slider-container" class="hidden">
+          <label class="filter-label flex justify-between">
+            <span>Forecast Horizon</span>
+            <span id="forecast-slider-value" class="text-accent-blue font-bold">7 days</span>
+          </label>
+          <input type="range" id="forecast-slider" min="1" max="30" value="7" class="w-full h-1 bg-surface-600 rounded-lg appearance-none cursor-pointer mt-2">
+        </div>
+
+        <!-- Apply & Reset -->
+        <div class="flex gap-2">
+          <button onclick="Sidebar.applyFilters()" class="btn-primary text-xs py-2 flex-1 justify-center">Apply</button>
+          <button onclick="Sidebar.resetFilters()" class="btn-secondary text-xs py-2 flex-1 justify-center">Reset</button>
+        </div>
+      </div>
+
+      <div class="border-t border-white/5 mx-4"></div>
+
+      <!-- Quick Stats (data-driven, loaded dynamically) -->
+      <div class="px-5 py-4 space-y-2" id="sidebar-stats">
+        <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Dataset Summary</p>
+        <div class="sidebar-metric">
+          <span class="text-xs text-gray-500">Records</span>
+          <span class="text-xs font-bold text-white" id="stat-records">—</span>
+        </div>
+        <div class="sidebar-metric">
+          <span class="text-xs text-gray-500">Date Range</span>
+          <span class="text-xs font-bold text-white" id="stat-date-range">—</span>
+        </div>
+        <div class="sidebar-metric">
+          <span class="text-xs text-gray-500">Countries</span>
+          <span class="text-xs font-bold text-white" id="stat-countries">—</span>
+        </div>
+        <div class="sidebar-metric">
+          <span class="text-xs text-gray-500">Products</span>
+          <span class="text-xs font-bold text-white" id="stat-products">—</span>
+        </div>
+      </div>
+
+      <!-- Live Status -->
+      <div class="mt-auto p-3">
+        <div class="glass-card p-2.5 text-center">
+          <div class="flex items-center justify-center gap-2 text-xs">
+            <span id="ws-status" class="w-2 h-2 rounded-full bg-accent-green animate-pulse"></span>
+            <span class="text-gray-400">Live Connected</span>
+          </div>
+          <p class="text-[10px] text-gray-600 mt-1">v3.0 • Unified Edition</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN CONTENT ─────────────────────────────────── -->
+    <main id="main-content" class="flex-1 overflow-y-auto">
+      <div id="page-container" class="p-8 max-w-[1600px] mx-auto">
+        <div class="flex items-center justify-center h-full">
+          <div class="loading-spinner"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-sm pointer-events-auto"></div>
+
+  <!-- Scripts -->
+  <script src="/js/utils/api.js?v=4"></script>
+  <script src="/js/utils/socket.js?v=4"></script>
+  <script src="/js/utils/csv.js?v=4"></script>
+  <script src="/js/components/kpiCard.js?v=4"></script>
+  <script src="/js/components/chartBuilder.js?v=4"></script>
+  <script src="/js/pages/overview.js?v=4"></script>
+  <script src="/js/pages/trends.js?v=4"></script>
+  <script src="/js/pages/breakdown.js?v=4"></script>
+  <script src="/js/pages/products.js?v=4"></script>
+  <script src="/js/pages/explorer.js?v=4"></script>
+  <script src="/js/pages/aiModel.js?v=4"></script>
+  <script src="/js/pages/forecast.js?v=4"></script>
+  <script src="/js/pages/aiAssistant.js?v=4"></script>
+  <script src="/js/sidebar.js?v=4"></script>
+  <script src="/js/app.js?v=4"></script>
+</body>
+</html>
